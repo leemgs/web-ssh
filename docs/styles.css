@@ -9,3 +9,11 @@
 /* Keep the connection card compact so every authentication option is visible at once. */
 .panel{padding:14px 22px}.panel-head{margin-bottom:8px}.panel-head>div{gap:10px}.panel h2{font-size:18px}label{font-size:10px;margin-top:7px}input{padding:7px 11px;margin-top:3px;font-size:13px}.grid,.auth-grid{display:grid;grid-template-columns:1fr 2fr;gap:10px}.auth-grid .drop{grid-column:1/-1}.auth-grid:has(#passphrase-field:not([hidden])) .drop{grid-column:auto}.divider{gap:10px;margin:7px 0 1px;font-size:9px}.drop{padding:7px 11px;gap:10px}.upload{font-size:18px}.drop b{font-size:11px}.drop small{font-size:9px;margin-top:1px}.advanced{margin-top:5px;font-size:10px}.advanced summary{font-size:10px}.advanced small{margin-top:4px;line-height:1.4}.advanced[open]{padding:7px}.panel button[type=submit]{padding:9px 14px;margin-top:7px}.error{font-size:11px;margin-top:3px;min-height:12px}
 @media(max-width:850px){.panel{padding:14px 18px}}@media(max-width:500px){.auth-grid{grid-template-columns:1fr}}
+/* access gate */
+html.gated main,html.gated .glow{visibility:hidden}
+#access-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--paper)}
+.gate-box{width:min(360px,calc(100% - 40px));background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 28px;text-align:center;box-shadow:0 18px 60px rgba(40,50,20,.08)}
+.gate-box .gate-logo{display:grid;place-items:center;margin:0 auto 14px;background:var(--ink);color:var(--lime);width:44px;height:44px;border-radius:9px;font:bold 18px 'DM Mono'}
+.gate-box h2{margin:0 0 6px;font-size:19px}.gate-box p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.gate-box button{width:100%;border:0;border-radius:9px;background:var(--ink);color:#fff;padding:12px;margin-top:12px;font-weight:700;cursor:pointer}
+.gate-box .gate-error{color:#c43d35;font-size:12px;min-height:16px;margin:10px 0 0}
