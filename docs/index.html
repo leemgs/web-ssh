@@ -2,64 +2,132 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#11130e">
   <meta name="description" content="브라우저에서 안전하게 접속하는 SSH 터미널">
   <title>ORBIT (Web SSH) — Web Terminal</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
+  <link rel="stylesheet" href="./vendor/xterm.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="glow"></div>
+  <div class="glow" aria-hidden="true"></div>
   <main>
-    <header><div class="brand"><span class="logo">›_</span><span>ORBIT <b>(Web SSH)</b></span></div><div class="secure"><i></i> ENCRYPTED TRANSPORT</div></header>
+    <header>
+      <div class="brand"><span class="logo" aria-hidden="true">›_</span><span>ORBIT <b>(Web SSH)</b></span></div>
+      <div class="secure"><i aria-hidden="true"></i> ENCRYPTED TRANSPORT</div>
+    </header>
+
     <section class="hero">
-      <div class="intro"><p class="eyebrow">REMOTE ACCESS, REIMAGINED</p><h1>어디서든,<br><em>바로 연결하세요.</em></h1><p class="lead">별도의 프로그램 없이 브라우저에서 서버에 접속하세요.<br>개인 키는 선택한 경우에만 이 기기의 브라우저에 암호화해 보관합니다.</p></div>
+      <div class="intro">
+        <p class="eyebrow">REMOTE ACCESS, REIMAGINED</p>
+        <h1>어디서든,<br><em>바로 연결하세요.</em></h1>
+        <p class="lead">별도의 프로그램 없이 브라우저에서 서버에 접속하세요.<br>개인 키는 선택한 경우에만 이 기기의 브라우저에 암호화해 보관합니다.</p>
+        <ul class="feature-list">
+          <li><span aria-hidden="true">🔐</span> 비밀번호 · 개인 키 · 키 암호를 서버에 저장하지 않음</li>
+          <li><span aria-hidden="true">📱</span> 데스크톱과 모바일 모두에서 터미널 도구 사용</li>
+          <li><span aria-hidden="true">🛡️</span> HTTPS 페이지에서는 <code>wss://</code> 중계만 허용</li>
+        </ul>
+      </div>
+
       <form id="connect-form" class="panel">
-        <div class="panel-head"><div><span class="step">01</span><h2>새 SSH 연결</h2></div><span id="status" class="status">대기 중</span></div>
-        <label>SSH IP 또는 호스트<input id="host" name="host" required autocomplete="off" value="leemgs.mooo.com" placeholder="192.168.0.10"></label>
+        <div class="panel-head">
+          <div><span class="step">01</span><h2>새 SSH 연결</h2></div>
+          <span id="status" class="status" data-state="idle">대기 중</span>
+        </div>
+
+        <label for="host">SSH IP 또는 호스트
+          <input id="host" name="host" required autocomplete="off" value="leemgs.mooo.com" placeholder="192.168.0.10" spellcheck="false">
+        </label>
+
         <fieldset class="host-presets" aria-label="자주 사용하는 서버">
           <legend>자주 사용하는 서버</legend>
           <button type="button" data-host="leemgs.mooo.com" aria-pressed="true">leemgs.mooo.com</button>
           <button type="button" data-host="myoci.mooo.com" aria-pressed="false">myoci.mooo.com</button>
           <button type="button" data-host="myoci-arm.mooo.com" aria-pressed="false">myoci-arm.mooo.com</button>
         </fieldset>
-        <div class="grid"><label>PORT<input id="port" name="port" required type="number" min="1" max="65535" value="22"></label><label>SSH ID<input id="username" name="username" required autocomplete="username" value="ubuntu" placeholder="ubuntu"></label></div>
-        <label>SSH PASSWORD<input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••••••"></label>
-        <div class="divider"><span>또는 개인 키로 인증</span></div>
-        <div class="auth-grid">
-          <label class="drop" for="key"><span class="upload">⇧</span><span><b id="key-name">SSH 인증서 / 개인 키 업로드</b><small>PEM, KEY 파일 · 최대 1MB</small></span><input id="key" type="file" accept=".pem,.key,.ppk,application/x-pem-file"></label>
-          <label id="passphrase-field" hidden>개인 키 암호<input id="passphrase" name="passphrase" type="password" autocomplete="off" placeholder="암호화된 키인 경우에만 입력"></label>
+
+        <div id="recent-connections" class="recent" hidden>
+          <span class="recent-label">최근 접속</span>
+          <div class="recent-list" id="recent-list"></div>
+          <button type="button" id="clear-history" class="link-button">기록 지우기</button>
         </div>
+
+        <div class="grid">
+          <label for="port">PORT
+            <input id="port" name="port" required type="number" min="1" max="65535" value="22" inputmode="numeric">
+          </label>
+          <label for="username">SSH ID
+            <input id="username" name="username" required autocomplete="username" value="ubuntu" placeholder="ubuntu" spellcheck="false" autocapitalize="off">
+          </label>
+        </div>
+
+        <label for="password">SSH PASSWORD
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••••••">
+        </label>
+
+        <div class="divider"><span>또는 개인 키로 인증</span></div>
+
+        <div class="auth-grid">
+          <label class="drop" for="key">
+            <span class="upload" aria-hidden="true">⇧</span>
+            <span><b id="key-name">SSH 인증서 / 개인 키 업로드</b><small>PEM, KEY 파일 · 최대 1MB</small></span>
+            <input id="key" type="file" accept=".pem,.key,.ppk,application/x-pem-file">
+          </label>
+          <label id="passphrase-field" for="passphrase" hidden>개인 키 암호
+            <input id="passphrase" name="passphrase" type="password" autocomplete="off" placeholder="암호화된 키인 경우에만 입력">
+          </label>
+        </div>
+
         <div id="key-vault" class="key-vault">
           <label class="remember-key"><input id="remember-key" type="checkbox" checked><span>이 기기에 개인 키 저장</span></label>
-          <div id="saved-key-row" class="saved-key-row" hidden><span><b>저장된 키</b><small id="saved-key-name"></small></span><button id="forget-key" type="button">삭제</button></div>
+          <div id="saved-key-row" class="saved-key-row" hidden>
+            <span><b>저장된 키</b><small id="saved-key-name"></small></span>
+            <button id="forget-key" type="button">삭제</button>
+          </div>
           <small class="vault-help">키는 이 브라우저에만 암호화되어 저장되며 서버에는 보관되지 않습니다. 공용 기기에서는 선택을 해제하세요.</small>
         </div>
-        <details class="advanced"><summary>고급 설정</summary><label>SSH 중계 서버 주소<input id="gateway" name="gateway" type="url" autocomplete="url" placeholder="wss://ssh-relay.example.com/ssh"><small>GitHub Pages에서는 별도로 배포한 중계 서버 주소가 필요합니다.</small></label></details>
-        <button id="connect" type="submit"><span>터미널 연결</span><b>→</b></button>
+
+        <details class="advanced">
+          <summary>고급 설정 · 중계 서버</summary>
+          <label for="gateway">SSH 중계 서버 주소
+            <input id="gateway" name="gateway" type="url" autocomplete="url" placeholder="wss://ssh-relay.example.com/ssh" spellcheck="false">
+            <small>GitHub Pages에서는 별도로 배포한 중계 서버 주소가 필요합니다.</small>
+          </label>
+          <button type="button" id="reset-gateway" class="link-button">기본 주소로 되돌리기</button>
+        </details>
+
+        <button id="connect" type="submit"><span>터미널 연결</span><b aria-hidden="true">→</b></button>
         <p id="error" class="error" role="alert"></p>
       </form>
     </section>
-    <section id="terminal-section" class="terminal-wrap" hidden>
+
+    <section id="terminal-section" class="terminal-wrap" hidden aria-label="SSH 터미널">
       <div class="terminal-bar">
         <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
         <span id="session-title">SSH SESSION</span>
-        <div class="terminal-actions">
-          <button id="copy" type="button" title="선택한 내용 복사">복사</button>
-          <button id="paste" type="button" title="클립보드 붙여넣기">붙여넣기</button>
-          <button id="clear" type="button" title="터미널 화면 지우기">지우기</button>
-          <button id="fullscreen" type="button" title="전체 화면">전체 화면</button>
-          <button id="disconnect" class="danger" type="button">연결 종료</button>
+        <div class="terminal-actions" role="toolbar" aria-label="터미널 도구">
+          <button id="font-decrease" type="button" title="글자 작게" aria-label="글자 작게">A−</button>
+          <button id="font-increase" type="button" title="글자 크게" aria-label="글자 크게">A+</button>
+          <button id="copy" type="button" title="선택한 내용 복사 (Ctrl+Shift+C)" aria-label="선택한 내용 복사">복사</button>
+          <button id="paste" type="button" title="클립보드 붙여넣기 (Ctrl+Shift+V)" aria-label="붙여넣기">붙여넣기</button>
+          <button id="clear" type="button" title="터미널 화면 지우기" aria-label="화면 지우기">지우기</button>
+          <button id="save-log" type="button" title="세션 로그를 텍스트로 저장" aria-label="세션 로그 저장">로그</button>
+          <button id="fullscreen" type="button" title="전체 화면" aria-label="전체 화면">전체 화면</button>
+          <button id="disconnect" class="danger" type="button" aria-label="연결 종료">연결 종료</button>
         </div>
       </div>
-      <div id="terminal"></div>
+      <div id="terminal" tabindex="0"></div>
     </section>
+
     <footer><span>© 2026 ORBIT (Web SSH)</span><span>DEVICE-LOCAL KEY VAULT · ENCRYPTED SSH TRANSPORT</span></footer>
   </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script src="./assets/site.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+  <script src="./vendor/xterm.js"></script>
+  <script src="./vendor/addon-fit.js"></script>
   <script src="./key-vault.js"></script>
   <script src="./app.js"></script>
 </body>

@@ -11,15 +11,29 @@
   }
 
   async function loadConfig() {
-    const res = await fetch(CONFIG_URL, { cache: 'no-store' });
+    let res;
+    try {
+      res = await fetch(CONFIG_URL, { cache: 'no-store' });
+    } catch (error) {
+      throw new Error('접근 설정에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.');
+    }
     if (!res.ok) throw new Error('접근 설정을 불러오지 못했습니다.');
     const cfg = await res.json();
     const digests = Array.isArray(cfg.digests) ? cfg.digests : (cfg.digest ? [cfg.digest] : []);
+    if (!digests.length) throw new Error('접근 코드 설정이 비어 있습니다.');
     return { version: String(cfg.version), digests: digests.map((d) => String(d).toLowerCase()) };
   }
 
+  function readSession() {
+    try { return sessionStorage.getItem(STORE_KEY); } catch (error) { return null; }
+  }
+
+  function writeSession(version) {
+    try { sessionStorage.setItem(STORE_KEY, version); } catch (error) {}
+  }
+
   function isUnlocked(version) {
-    return sessionStorage.getItem(STORE_KEY) === version;
+    return readSession() === version;
   }
 
   function reveal() {
@@ -30,9 +44,10 @@
 
   // 입력 코드를 해시해 access.json 의 digest 와 비교, 일치하면 sessionStorage 에 기록
   async function unlock(code, config) {
+    if (!config || !Array.isArray(config.digests)) return false;
     const digest = await sha256Hex(code.trim());
     if (!config.digests.includes(digest)) return false;
-    sessionStorage.setItem(STORE_KEY, config.version);
+    writeSession(config.version);
     reveal();
     return true;
   }
@@ -41,36 +56,67 @@
     const gate = document.createElement('div');
     gate.id = 'access-gate';
     gate.innerHTML = '<form class="gate-box" autocomplete="off">'
-      + '<div class="gate-logo">›_</div><h2>초대된 사용자 전용</h2>'
+      + '<div class="gate-logo" aria-hidden="true">›_</div><h2>초대된 사용자 전용</h2>'
       + '<p>접속 코드를 입력해 주세요.</p>'
-      + '<input id="gate-code" type="password" placeholder="접속 코드" required autofocus>'
+      + '<input id="gate-code" type="password" placeholder="접속 코드" aria-label="접속 코드" required autofocus>'
       + '<button type="submit">입장</button><p class="gate-error" role="alert"></p></form>';
     document.body.appendChild(gate);
     return gate;
   }
 
+  function setGateState(gate, errorEl, config) {
+    const form = gate.querySelector('form');
+    // 기존 리스너를 교체하기 위해 폼을 새로 붙인다.
+    const fresh = form.cloneNode(true);
+    form.replaceWith(fresh);
+    const error = fresh.querySelector('.gate-error');
+    error.textContent = '';
+    fresh.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error.textContent = '';
+      if (!config) return;
+      const value = fresh.querySelector('#gate-code').value;
+      if (!value.trim()) { error.textContent = '접속 코드를 입력해 주세요.'; return; }
+      if (!(window.crypto && crypto.subtle)) { error.textContent = '이 브라우저는 보안 컨텍스트(HTTPS)에서만 사용할 수 있습니다.'; return; }
+      try {
+        const ok = await unlock(value, config);
+        if (!ok) {
+          error.textContent = '접속 코드가 올바르지 않습니다.';
+          const field = fresh.querySelector('#gate-code');
+          field.select();
+        }
+      } catch (err) {
+        error.textContent = err.message || '접속 코드를 확인할 수 없습니다.';
+      }
+    });
+    const field = fresh.querySelector('#gate-code');
+    if (field) field.focus();
+    return fresh;
+  }
+
   async function initAuth() {
     document.documentElement.classList.add('gated');
-    let config;
+    if (document.getElementById('access-gate')) return;
+    let config = null;
+    let loadError = null;
     try {
       config = await loadConfig();
     } catch (err) {
-      buildGate().querySelector('.gate-error').textContent = err.message;
-      return;
+      loadError = err;
     }
-    if (isUnlocked(config.version)) return reveal();
+    if (config && isUnlocked(config.version)) return reveal();
+
     const gate = buildGate();
-    const error = gate.querySelector('.gate-error');
-    gate.querySelector('form').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      error.textContent = '';
-      try {
-        const ok = await unlock(gate.querySelector('#gate-code').value, config);
-        if (!ok) { error.textContent = '접속 코드가 올바르지 않습니다.'; gate.querySelector('#gate-code').select(); }
-      } catch (err) {
-        error.textContent = err.message;
-      }
-    });
+    const freshForm = setGateState(gate, gate.querySelector('.gate-error'), config);
+    if (loadError) {
+      freshForm.querySelector('.gate-error').textContent = loadError.message;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = '다시 시도';
+      retry.style.marginTop = '8px';
+      retry.addEventListener('click', () => { gate.remove(); initAuth(); });
+      freshForm.appendChild(retry);
+    }
   }
 
   window.initAuth = initAuth;

@@ -8,7 +8,17 @@ const { Client } = require('ssh2');
 const { MAX_KEY_SIZE, validateConnection } = require('./config');
 
 const PORT = Number(process.env.PORT) || 3000;
-const PUBLIC_FILES = new Set(['/styles.css', '/app.js', '/key-vault.js']);
+const PUBLIC_FILES = new Set([
+  '/index.html',
+  '/styles.css',
+  '/app.js',
+  '/key-vault.js',
+  '/assets/site.js',
+  '/config/access.json',
+  '/vendor/xterm.js',
+  '/vendor/xterm.css',
+  '/vendor/addon-fit.js'
+]);
 function send(socket, message) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 }
@@ -70,6 +80,12 @@ function attachTerminal(socket) {
 function createServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
   app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
   app.get([...PUBLIC_FILES], (req, res) => res.sendFile(path.join(__dirname, req.path)));
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
