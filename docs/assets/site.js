@@ -2,7 +2,8 @@
 /* 간단한 접속 코드 게이트 (정적 사이트용, 민감정보 보호 목적 아님) */
 (function () {
   const CONFIG_URL = './config/access.json';
-  const STORE_KEY = 'orbit-access';
+  const STORE_KEY = 'orbit-access';                    // 레거시(같은 탭 유지용)
+  const SHARED_KEY = 'leemgs_pages_access_v1';         // leemgs.github.io 공통 허용 키(localStorage)
 
   async function sha256Hex(text) {
     if (!(window.crypto && crypto.subtle)) throw new Error('이 브라우저는 보안 컨텍스트(HTTPS)에서만 사용할 수 있습니다.');
@@ -24,16 +25,21 @@
     return { version: String(cfg.version), digests: digests.map((d) => String(d).toLowerCase()) };
   }
 
+  // 공통 키에 저장된 일치 digest(소문자 hex)를 반환. localStorage 막힌 환경은 sessionStorage 폴백.
   function readSession() {
-    try { return sessionStorage.getItem(STORE_KEY); } catch (error) { return null; }
+    try { const v = localStorage.getItem(SHARED_KEY); if (v) return String(v).toLowerCase(); } catch (error) {}
+    try { const s = sessionStorage.getItem(SHARED_KEY); if (s) return String(s).toLowerCase(); } catch (error) {}
+    return null;
   }
 
-  function writeSession(version) {
-    try { sessionStorage.setItem(STORE_KEY, version); } catch (error) {}
+  function writeSession(digest) {
+    const d = String(digest || '').toLowerCase();
+    try { localStorage.setItem(SHARED_KEY, d); sessionStorage.setItem(SHARED_KEY, d); } catch (error) {}
   }
 
-  function isUnlocked(version) {
-    return readSession() === version;
+  function isUnlocked(config) {
+    const saved = readSession();
+    return !!saved && !!config && Array.isArray(config.digests) && config.digests.includes(saved);
   }
 
   function reveal() {
@@ -42,12 +48,12 @@
     if (gate) gate.remove();
   }
 
-  // 입력 코드를 해시해 access.json 의 digest 와 비교, 일치하면 sessionStorage 에 기록
+  // 입력 코드를 해시해 access.json 의 digest 와 비교, 일치하면 공통 키(localStorage)에 기록
   async function unlock(code, config) {
     if (!config || !Array.isArray(config.digests)) return false;
     const digest = await sha256Hex(code.trim());
     if (!config.digests.includes(digest)) return false;
-    writeSession(config.version);
+    writeSession(digest);
     reveal();
     return true;
   }
@@ -104,7 +110,7 @@
     } catch (err) {
       loadError = err;
     }
-    if (config && isUnlocked(config.version)) return reveal();
+    if (config && isUnlocked(config)) return reveal();
 
     const gate = buildGate();
     const freshForm = setGateState(gate, gate.querySelector('.gate-error'), config);
