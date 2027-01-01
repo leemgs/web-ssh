@@ -9,6 +9,16 @@
   <title>ORBIT (Web SSH) — Web Terminal</title>
   <link rel="stylesheet" href="./vendor/xterm.css">
   <link rel="stylesheet" href="./styles.css">
+<style>
+.orbit-guide{margin:28px 0;padding:clamp(16px,3vw,30px);border:1px solid #56604b;border-radius:16px;background:#171d15;color:#f4f7f0}
+.orbit-guide h2{margin:0 0 8px;font-size:clamp(20px,3vw,28px)}
+.orbit-guide p{margin:8px 0;line-height:1.65;color:#d7e1d1}
+.orbit-guide ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;list-style:none;padding:0;margin:18px 0}
+.orbit-guide li{padding:16px;border:1px solid #59674d;border-radius:12px;background:#20291e;overflow-wrap:anywhere}
+.orbit-guide li strong{display:block;margin-bottom:9px;color:#edfae6;font-size:17px}
+.orbit-guide li span{display:block;color:#cde8bc;font-size:13px;font-weight:700;margin-bottom:8px}
+.orbit-guide a{color:#daf2b5;text-decoration:underline}
+</style>
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -118,6 +128,19 @@
         </div>
       </div>
       <div id="terminal" tabindex="0"></div>
+    </section>
+
+    <section class="orbit-guide" aria-labelledby="orbit-guide-title">
+      <h2 id="orbit-guide-title">연결 경로와 키 보관 방식</h2>
+      <p>브라우저, 중계 서버, 대상 서버의 역할을 구분해 보면 접속 원리를 이해하기 쉽습니다.</p>
+      <ol aria-label="SSH 연결의 세 단계">
+        <li><span>01 · 브라우저 → 중계</span><strong>브라우저</strong><p>사용자가 접속 정보를 입력합니다. HTTPS 페이지는 WSS 중계만 허용합니다.</p></li>
+        <li><span>02 · 중계 → 대상</span><strong>Node.js 중계</strong><p>세션 동안만 인증 정보를 메모리에서 사용합니다. SSH 연결이 종료되면 세션 메모리에서 해제합니다.</p></li>
+        <li><span>03 · 대상 서버</span><strong>SSH 서버</strong><p>실제 인증 및 명령 실행은 대상 SSH 서버에서 이루어집니다.</p></li>
+      </ol>
+      <p><strong>개인 키 선택 저장:</strong> AES-GCM 암호화된 키는 해당 브라우저의 IndexedDB에 보관합니다. 공용 기기에서는 선택 해제하고, 저장된 키는 연결 화면에서 삭제하세요. 비밀번호와 키 암호는 저장하지 않습니다.</p>
+      <p><strong>접속 전 확인:</strong> GitHub Pages는 정적 페이지이므로 별도의 중계 서버가 필요합니다. 중계 운영자는 TLS, 접근 제어, 속도 제한 및 방화벽을 구성해야 합니다.</p>
+      <p>근거: <a href="https://github.com/leemgs/web-ssh/blob/main/docs/README.md">프로젝트 연결·키 보관 설계 문서</a>. 실제 연결 보안은 운영 환경 설정에 따라 달라집니다.</p>
     </section>
 
     <footer><span>© 2026 ORBIT (Web SSH)</span><span>DEVICE-LOCAL KEY VAULT · ENCRYPTED SSH TRANSPORT</span></footer>
