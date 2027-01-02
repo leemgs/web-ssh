@@ -24,6 +24,23 @@
 .orbit-storage article span,.orbit-storage article small{color:#cde8bc;line-height:1.5}
 .orbit-storage h3{margin:.4rem 0;font-size:1.05rem;color:#edfae6}
 </style>
+<style>
+/* connection overview visual (orbit-guide) */
+.orbit-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:8px;margin:18px 0 10px}
+.orbit-flow .of-node{padding:14px;border:1px solid #6f8260;border-radius:12px;background:#20291e;text-align:center;overflow-wrap:anywhere}
+.orbit-flow .of-node b{display:block;color:#edfae6;font-size:16px}
+.orbit-flow .of-node small{display:block;margin-top:6px;color:#cde8bc;font-size:12.5px;line-height:1.5}
+.orbit-flow .of-link{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:74px;color:#daf2b5;font-size:12px;font-weight:700;text-align:center}
+.orbit-flow .of-link i{font-style:normal;font-size:22px;line-height:1;color:#a9d98a}
+.orbit-vault{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;margin:0 0 14px;border:1px dashed #7d9268;border-radius:12px;color:#d7e1d1;font-size:13px}
+.orbit-vault b{color:#edfae6}
+.orbit-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:0 0 6px;padding:0;list-style:none}
+.orbit-kpis li{padding:12px 14px;border-radius:12px;background:#222d20;border:1px solid #59674d}
+.orbit-kpis strong{display:block;font-size:22px;color:#daf2b5;line-height:1.2}
+.orbit-kpis span{display:block;font-size:12.5px;color:#cde8bc;margin-top:4px}
+.orbit-flow-cap{font-size:12px;color:#b9c8b0;margin:6px 0 14px}
+@media (max-width:640px){.orbit-flow{grid-template-columns:1fr}.orbit-flow .of-link{flex-direction:row;gap:8px;min-width:0}.orbit-flow .of-link i{transform:rotate(90deg)}}
+</style>
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -138,6 +155,23 @@
     <section class="orbit-guide" aria-labelledby="orbit-guide-title">
       <h2 id="orbit-guide-title">연결 경로와 키 보관 방식</h2>
       <p>브라우저, 중계 서버, 대상 서버의 역할을 구분해 보면 접속 원리를 이해하기 쉽습니다.</p>
+      <figure class="orbit-overview" aria-labelledby="orbit-flow-caption" style="margin:0">
+        <div class="orbit-flow" role="group" aria-label="연결 경로: 브라우저에서 WSS로 중계 서버, 중계 서버에서 SSH로 대상 서버">
+          <div class="of-node"><b>브라우저</b><small>접속 입력 · xterm 터미널<br>HTTPS 페이지 → <code>wss://</code>만 허용</small></div>
+          <div class="of-link"><span>HTTPS / WSS</span><i aria-hidden="true">→</i></div>
+          <div class="of-node"><b>Node.js 중계</b><small>WebSocket <code>/ssh</code> · 세션 메모리<br>연결 종료 시 해제</small></div>
+          <div class="of-link"><span>SSH</span><i aria-hidden="true">→</i></div>
+          <div class="of-node"><b>대상 SSH 서버</b><small>실제 인증 · 명령 실행<br>서버 정책으로 관리</small></div>
+        </div>
+        <div class="orbit-vault"><b>선택 저장</b><span>개인 키 → 이 브라우저의 IndexedDB (AES-GCM 암호화)</span><span>비밀번호 · 키 암호: 저장하지 않음</span></div>
+        <ul class="orbit-kpis" aria-label="연결 한도">
+          <li><strong>15초</strong><span>SSH 접속 대기 시간</span></li>
+          <li><strong>10초 × 3</strong><span>keepalive 간격 · 최대 횟수</span></li>
+          <li><strong>1MB</strong><span>개인 키 크기 한도</span></li>
+          <li><strong>16KB</strong><span>비밀번호 · 키 암호 한도</span></li>
+        </ul>
+        <figcaption id="orbit-flow-caption" class="orbit-flow-cap">근거: 중계 서버 설정(<code>config.js</code>의 접속 대기 · keepalive · 크기 한도)과 아래 단계 설명. 그림은 연결 구조이며 중계 서버 운영 환경의 보안을 보증하지 않습니다.</figcaption>
+      </figure>
       <ol aria-label="SSH 연결의 세 단계">
         <li><span>01 · 브라우저 → 중계</span><strong>브라우저</strong><p>사용자가 접속 정보를 입력합니다. HTTPS 페이지는 WSS 중계만 허용합니다.</p></li>
         <li><span>02 · 중계 → 대상</span><strong>Node.js 중계</strong><p>세션 동안만 인증 정보를 메모리에서 사용합니다. SSH 연결이 종료되면 세션 메모리에서 해제합니다.</p></li>
